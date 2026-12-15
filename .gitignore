@@ -6,3 +6,4 @@ venv/
 .DS_Store
 data/gov24_services.json
 data/bokjiro_services.json
+data/*.tmp

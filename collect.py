@@ -109,7 +109,7 @@ def _bokjiro_item(el: ET.Element, central: bool) -> dict:
     }
 
 
-def collect_bokjiro(key: str) -> list[dict]:
+def collect_bokjiro(key: str, log=print) -> list[dict]:
     items = []
     for label, base, central in (("중앙부처", BOKJIRO_CENTRAL, True), ("지자체", BOKJIRO_LOCAL, False)):
         page, got = 1, 0
@@ -120,33 +120,30 @@ def collect_bokjiro(key: str) -> list[dict]:
             total = int(root.findtext("totalCount") or 0)
             items += [_bokjiro_item(r, central) for r in rows if r.findtext("servNm")]
             got += len(rows)
-            print(f"복지로 {label} {page}페이지: {len(rows)}건 (누적 {got} / 전체 {total})")
+            log(f"복지로 {label} {page}페이지: {len(rows)}건 (누적 {got} / 전체 {total})")
             if not rows or got >= total:
                 break
             page += 1
     return items
 
 
-def main() -> int:
-    key = os.getenv("DATA_GO_KR_KEY")
-    if not key:
-        print("DATA_GO_KR_KEY가 .env에 없습니다. 공공데이터포털 인증키를 설정하세요.")
-        return 1
-
+def run(key: str, log=print) -> bool:
+    """수집 전체를 실행한다. 성공하면 True. (웹 서버의 '데이터 받기'와 python collect.py 가 같이 쓴다)
+    키는 요청 주소에만 쓰고 로그·오류 메시지에는 넣지 않는다."""
     items, page, total = [], 1, None
     while True:
         body = fetch_page(key, page)
         total = body.get("totalCount", total)
         rows = body.get("data", [])
         items += [normalize(r) for r in rows if r.get("서비스명")]
-        print(f"{page}페이지: {len(rows)}건 (누적 {len(items)} / 전체 {total})")
+        log(f"정부24 {page}페이지: {len(rows)}건 (누적 {len(items)} / 전체 {total})")
         if not rows or len(items) >= (total or 0) or len(rows) < PER_PAGE:
             break
         page += 1
 
     if not items:
-        print("수집된 데이터가 없어 파일을 바꾸지 않았습니다.")
-        return 1
+        log("수집된 데이터가 없어 파일을 바꾸지 않았습니다. 인증키와 활용신청 상태를 확인하세요.")
+        return False
 
     OUT_PATH.parent.mkdir(exist_ok=True)
     payload = {"collected_at": datetime.now().isoformat(timespec="seconds"),
@@ -154,20 +151,32 @@ def main() -> int:
     tmp = OUT_PATH.with_suffix(".tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     tmp.replace(OUT_PATH)   # 수집이 끝났을 때만 기존 파일을 교체한다
-    print(f"저장 완료: {len(items)}건 → {OUT_PATH.name} ({OUT_PATH.stat().st_size / 1_000_000:.1f}MB)")
+    log(f"저장 완료: {len(items)}건 → {OUT_PATH.name} ({OUT_PATH.stat().st_size / 1_000_000:.1f}MB)")
 
     # 복지로 API (실패해도 위 결과는 유지한다)
     try:
-        bok = collect_bokjiro(key)
+        bok = collect_bokjiro(key, log)
         if bok:
             tmp = BOKJIRO_PATH.with_suffix(".tmp")
             tmp.write_text(json.dumps({"collected_at": payload["collected_at"], "source": "한국사회보장정보원_복지서비스(복지로)",
                                        "items": bok}, ensure_ascii=False), encoding="utf-8")
             tmp.replace(BOKJIRO_PATH)
-            print(f"저장 완료: {len(bok)}건 → {BOKJIRO_PATH.name}")
+            log(f"저장 완료: {len(bok)}건 → {BOKJIRO_PATH.name}")
     except RuntimeError as e:
-        print(f"복지로 수집은 건너뜀: {e}")
-    return 0
+        log(f"복지로 수집은 건너뜀: {e}")
+    return True
+
+
+def main() -> int:
+    key = os.getenv("DATA_GO_KR_KEY")
+    if not key:
+        print("DATA_GO_KR_KEY가 .env에 없습니다. 공공데이터포털 인증키를 설정하세요.")
+        return 1
+    try:
+        return 0 if run(key) else 1
+    except RuntimeError as e:
+        print(e)
+        return 1
 
 
 if __name__ == "__main__":

@@ -123,3 +123,9 @@ dialog input { display: block; width: 100%; margin-top: 4px; padding: 9px 10px; 
 @media (min-width: 1200px) {
   .wrap, .topbar-in, footer.site { max-width: 1040px; }
 }
+
+/* 설정창: 공공데이터 받기 */
+dialog .sep { border: 0; border-top: 1px solid #e2e8f0; margin: 14px 0; }
+.data-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.data-row .hint { margin: 0; flex: 1 1 160px; }
+.btn:disabled { opacity: .6; cursor: default; }
