@@ -1,0 +1,125 @@
+/* 복지로(bokjiro.go.kr)의 구성을 참고: 파란색 포인트, 분야 태그가 붙은 카드, 생애주기·가구상황·관심주제 필터 */
+:root {
+  --blue: #3b5bdb;
+  --blue-dark: #2b46b3;
+  --blue-soft: #edf1ff;
+  --ink: #1f2937;
+  --sub: #64748b;
+  --line: #e2e8f0;
+  --bg: #f4f6fb;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html { font-size: clamp(15px, 0.35vw + 14px, 17px); -webkit-text-size-adjust: 100%; }
+html, body { height: 100%; }
+body { margin: 0; font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; background: var(--bg); color: var(--ink); }
+button { font-family: inherit; cursor: pointer; }
+a { color: var(--blue); }
+[hidden] { display: none !important; }
+
+/* 상단 바 */
+.topbar { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+.topbar-in { max-width: 980px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 12px; }
+.logo { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.logo-mark { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #4c6ef5, #22b8cf); color: #fff; display: grid; place-items: center; font-size: 20px; flex: none; }
+.logo h1 { margin: 0; font-size: 1.1rem; line-height: 1.2; }
+.logo p { margin: 2px 0 0; font-size: .75rem; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tools { display: flex; align-items: center; gap: 6px; }
+.tool { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 7px 11px; font-size: .8rem; color: #334155; white-space: nowrap; }
+.tool:hover { background: var(--blue-soft); border-color: #c7d2fe; }
+.tool b { color: var(--blue); }
+
+.banner { background: #fff7e6; color: #8a5a00; font-size: .8rem; padding: 8px 20px; text-align: center; border-bottom: 1px solid #ffe3a3; }
+
+body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.wrap { width: 100%; max-width: 980px; margin: 0 auto; padding: 16px 20px 8px; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+.chip { border: 1px solid #cbd5e1; background: #fff; border-radius: 999px; padding: 6px 13px; font-size: .85rem; color: #334155; }
+.chip:hover { border-color: var(--blue); color: var(--blue); }
+.btn { border: 0; background: var(--blue); color: #fff; border-radius: 10px; padding: 9px 18px; font-size: .9rem; font-weight: 600; }
+.btn:hover { background: var(--blue-dark); }
+.btn.ghost { background: #e8ecf4; color: #334155; font-weight: 500; }
+.btn:disabled { opacity: .5; cursor: default; }
+
+/* 대화 */
+.chat { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.messages { padding: 18px; display: flex; flex-direction: column; gap: 16px; flex: 1; min-height: 240px; overflow-y: auto; overscroll-behavior: contain; }
+.msg { display: flex; flex-direction: column; gap: 8px; }
+.msg.user { align-items: flex-end; }
+.msg.bot { align-items: flex-start; }
+.bubble { max-width: min(88%, 680px); overflow-wrap: anywhere; padding: 11px 15px; border-radius: 16px; white-space: pre-wrap; line-height: 1.6; font-size: .92rem; }
+.user .bubble { background: var(--blue); color: #fff; border-bottom-right-radius: 4px; }
+.bot .bubble { background: #f1f4fb; border-bottom-left-radius: 4px; }
+.tag { font-size: .72rem; color: var(--sub); }
+.tag.ai { color: var(--blue); }
+.typing .bubble { color: var(--sub); }
+
+/* 혜택 카드 (복지로 카드 구성: 태그 · 제목 · 요약 · 담당부처/신청방법/문의처 · 버튼) */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; width: 100%; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
+.card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tags span { font-size: .7rem; border: 1px solid #c7d2fe; color: var(--blue); border-radius: 999px; padding: 2px 8px; background: #fff; }
+.card h4 { margin: 0; font-size: .98rem; line-height: 1.35; }
+.card .sum { margin: 0; font-size: .82rem; color: #475569; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card dl { margin: 0; font-size: .78rem; display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; }
+.card dt { color: var(--blue); }
+.card dt::before { content: "◆ "; font-size: .6rem; }
+.card dd { margin: 0; color: #334155; word-break: break-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-actions { margin-top: auto; display: flex; gap: 6px; }
+.card-actions a { flex: 1; text-align: center; text-decoration: none; border-radius: 9px; padding: 8px 6px; font-size: .82rem; background: #6b7280; color: #fff; }
+.card-actions a:hover { background: #4b5563; }
+
+.examples { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 14px 12px; }
+.examples .chip { font-size: .8rem; background: #f8fafc; }
+.input-row { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); }
+.input-row input { font-size: 16px; flex: 1; min-width: 0; border: 1.5px solid #cbd5e1; border-radius: 999px; padding: 11px 16px; font-size: .92rem; font-family: inherit; }
+.input-row input:focus { outline: 0; border-color: var(--blue); box-shadow: 0 0 0 3px #dbe4ff; }
+.status { text-align: center; font-size: .72rem; color: var(--sub); padding: 0 12px 12px; }
+
+footer.site { max-width: 980px; margin: 0 auto; padding: 8px 20px 28px; font-size: .75rem; color: var(--sub); line-height: 1.7; text-align: center; }
+footer.site a { color: var(--sub); }
+
+/* 대화상자 */
+dialog { border: 1px solid #cbd5e1; border-radius: 14px; padding: 20px; width: min(94vw, 560px); max-height: 86vh; overflow: auto; }
+dialog::backdrop { background: rgba(15, 23, 42, .4); }
+dialog h2 { margin: 0 0 8px; font-size: 1.1rem; }
+dialog .hint { margin: 0 0 14px; font-size: .8rem; color: #475569; line-height: 1.55; }
+dialog label { display: block; font-size: .8rem; margin-bottom: 12px; color: #334155; }
+dialog label a { font-size: .72rem; margin-left: 6px; }
+dialog input { display: block; width: 100%; margin-top: 4px; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: .88rem; }
+.dlg-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.empty { color: var(--sub); font-size: .85rem; text-align: center; padding: 18px 0; grid-column: 1 / -1; }
+
+.topbar { padding-top: env(safe-area-inset-top); }
+.input-row { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+
+/* 태블릿 */
+@media (max-width: 860px) {
+  .wrap, .topbar-in, footer.site { padding-left: 14px; padding-right: 14px; }
+}
+/* 휴대폰: 채팅이 화면 전체를 쓰고, 카드는 한 줄씩 */
+@media (max-width: 600px) {
+  .logo p { display: none; }
+  .logo-mark { width: 32px; height: 32px; font-size: 17px; border-radius: 10px; }
+  .logo h1 { font-size: 1rem; }
+  .topbar-in { padding: 8px 12px; }
+  .wrap { padding: 0; }
+  .chat { border: 0; border-radius: 0; }
+  .messages { padding: 12px; gap: 14px; }
+  .bubble { max-width: 94%; font-size: .95rem; }
+  .cards { grid-template-columns: 1fr; }
+  .examples { flex-wrap: nowrap; overflow-x: auto; padding: 0 12px 10px; scrollbar-width: none; }
+  .examples .chip { flex: none; }
+  .input-row { padding-left: 12px; padding-right: 12px; }
+  footer.site { padding: 8px 12px 14px; font-size: .7rem; }
+  dialog { padding: 16px; }
+}
+/* 아주 작은 화면 / 가로 모드 */
+@media (max-height: 480px) {
+  .topbar { position: static; }
+  .messages { min-height: 160px; }
+}
+@media (min-width: 1200px) {
+  .wrap, .topbar-in, footer.site { max-width: 1040px; }
+}

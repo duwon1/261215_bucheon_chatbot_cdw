@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>복지 혜택 찾기 챗봇</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-in">
+      <div class="logo">
+        <div class="logo-mark" aria-hidden="true">☺</div>
+        <div>
+          <h1>복지 혜택 찾기</h1>
+          <p>내 상황에 맞는 복지혜택을 물어보세요</p>
+        </div>
+      </div>
+      <div class="tools">
+        <button type="button" class="tool" id="settingsBtn" aria-label="AI 키 설정" title="AI 키 설정">⚙ 설정</button>
+      </div>
+    </div>
+  </div>
+  <div id="banner" class="banner" hidden></div>
+
+  <main class="wrap">
+    <section class="chat">
+      <div id="messages" class="messages" aria-live="polite"></div>
+      <div class="examples" id="examples">
+        <button type="button" class="chip">취업 준비 중인데 받을 수 있는 지원 알려줘</button>
+        <button type="button" class="chip">아기가 태어났어요</button>
+        <button type="button" class="chip">대학생 등록금 지원</button>
+        <button type="button" class="chip">자영업 대출 지원</button>
+      </div>
+      <form id="form" class="input-row">
+        <input id="input" type="text" maxlength="300" placeholder="예: 부모님이 65세인데 받을 수 있는 게 있을까?" autocomplete="off">
+        <button type="submit" id="send" class="btn">전송</button>
+      </form>
+      <div class="status" id="status">사용 토큰: 0</div>
+    </section>
+  </main>
+
+  <footer class="site">
+    참고용 안내입니다. 정확한 자격과 신청 기간은 공식 사이트에서 확인하세요.<br>
+    <a href="https://www.bokjiro.go.kr" target="_blank" rel="noopener noreferrer">복지로</a> ·
+    <a href="https://www.gov.kr" target="_blank" rel="noopener noreferrer">정부24</a> ·
+    보건복지상담센터 129 ·
+    <span id="dataInfo">공공데이터포털 자료 기반</span>
+  </footer>
+
+  <!-- AI 키 설정 -->
+  <dialog id="settings">
+    <form method="dialog" id="settingsForm">
+      <h2>AI 키 설정</h2>
+      <p class="hint">Groq 또는 Gemini 키 중 <b>하나만</b> 있어도 AI가 답해요. 둘 다 없으면 AI 없이 검색 결과만 보여 줘요.
+        키는 이 브라우저에만 저장되고, 답변을 만들 때만 사용돼요.</p>
+      <label>Groq API 키 <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">발급</a>
+        <input id="groqKey" type="password" autocomplete="off" placeholder="gsk_...">
+      </label>
+      <label>Gemini API 키 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">발급</a>
+        <input id="geminiKey" type="password" autocomplete="off" placeholder="AIza...">
+      </label>
+      <div class="dlg-actions">
+        <button type="button" id="clearKeys" class="btn ghost">키 지우기</button>
+        <button type="button" id="closeSettings" class="btn ghost">닫기</button>
+        <button type="submit" class="btn">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const messagesEl = $('messages'), input = $('input'), sendBtn = $('send'), statusEl = $('status');
+    const history = [];
+    const store = {
+      get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+      set: (k, v) => localStorage.setItem(k, JSON.stringify(v))
+    };
+
+    const MODE_LABEL = { 'ai': 'AI 답변', 'cache': '저장된 답변 (토큰 0)', 'search-only': 'AI 없이 검색 결과만', 'not-found': '자료 없음', 'ask': '추가 정보 필요 (토큰 0)' };
+
+    /* ---------- 혜택 카드 ---------- */
+    function makeCard(src) {
+      const card = document.createElement('div'); card.className = 'card';
+      const top = document.createElement('div'); top.className = 'card-top';
+      const tags = document.createElement('div'); tags.className = 'tags';
+      (src.tags || []).forEach(t => { const s = document.createElement('span'); s.textContent = t; tags.appendChild(s); });
+      top.append(tags);
+      const h = document.createElement('h4'); h.textContent = src.name;
+      card.append(top, h);
+      if (src.summary) { const p = document.createElement('p'); p.className = 'sum'; p.textContent = src.summary; card.appendChild(p); }
+      const rows = [['담당부처', src.org], ['신청방법', (src.how_to_apply || '').replaceAll('||', ', ')],
+                    ['신청기한', src.deadline], ['문의처', src.phone]].filter(r => r[1]);
+      if (rows.length) {
+        const dl = document.createElement('dl');
+        rows.forEach(([k, v]) => { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; dl.append(dt, dd); });
+        card.appendChild(dl);
+      }
+      if (src.link) {
+        const act = document.createElement('div'); act.className = 'card-actions';
+        const a = document.createElement('a'); a.href = src.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = '자세히 보기';
+        act.appendChild(a); card.appendChild(act);
+      }
+      return card;
+    }
+    /* ---------- AI 키 (이 브라우저에만 저장) ---------- */
+    let serverHasKey = false;
+    const getKeys = () => ({ groq: localStorage.getItem('groqKey') || '', gemini: localStorage.getItem('geminiKey') || '' });
+    function refreshBanner() {
+      const k = getKeys(), has = serverHasKey || k.groq || k.gemini;
+      $('banner').hidden = !!has;
+      $('banner').textContent = 'AI 키가 없어 검색 결과만 보여 드려요. 오른쪽 위 ⚙ 설정에서 Groq 또는 Gemini 키를 넣으면 AI가 답해요.';
+    }
+    $('settingsBtn').addEventListener('click', () => {
+      const k = getKeys(); $('groqKey').value = k.groq; $('geminiKey').value = k.gemini; $('settings').showModal();
+    });
+    $('closeSettings').addEventListener('click', () => $('settings').close());
+    $('clearKeys').addEventListener('click', () => {
+      localStorage.removeItem('groqKey'); localStorage.removeItem('geminiKey');
+      $('groqKey').value = ''; $('geminiKey').value = ''; refreshBanner();
+    });
+    $('settingsForm').addEventListener('submit', () => {
+      const g = $('groqKey').value.trim(), m = $('geminiKey').value.trim();
+      g ? localStorage.setItem('groqKey', g) : localStorage.removeItem('groqKey');
+      m ? localStorage.setItem('geminiKey', m) : localStorage.removeItem('geminiKey');
+      refreshBanner();
+    });
+    fetch('/api/config').then(r => r.json()).then(c => {
+      serverHasKey = !!(c.server && (c.server.groq || c.server.gemini));
+      if (c.gov_count) $('dataInfo').textContent = `공공데이터포털 혜택 ${c.gov_count.toLocaleString()}건 (수집일 ${c.gov_date})`;
+      refreshBanner();
+    }).catch(refreshBanner);
+
+    /* ---------- 대화 ---------- */
+    function addMessage(role, text, extra, cls) {
+      const wrap = document.createElement('div');
+      wrap.className = 'msg ' + role + (cls ? ' ' + cls : '');
+      const bubble = document.createElement('div'); bubble.className = 'bubble'; bubble.textContent = text;
+      wrap.appendChild(bubble);
+      if (extra && extra.sources && extra.sources.length) {
+        const cards = document.createElement('div'); cards.className = 'cards';
+        extra.sources.forEach(s => cards.appendChild(makeCard(s)));
+        wrap.appendChild(cards);
+      }
+      if (extra && extra.mode) {
+        const tag = document.createElement('div'); tag.className = 'tag' + (extra.mode === 'ai' ? ' ai' : '');
+        tag.textContent = MODE_LABEL[extra.mode] || ''; wrap.appendChild(tag);
+      }
+      messagesEl.appendChild(wrap);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return wrap;
+    }
+
+    async function send(text) {
+      text = text.trim();
+      if (!text) return;
+      addMessage('user', text);
+      input.value = '';
+      sendBtn.disabled = true;
+      const loading = addMessage('bot', '찾는 중...', null, 'typing');
+      try {
+        const k = getKeys(), hd = { 'Content-Type': 'application/json' };
+        if (k.groq) hd['X-Groq-Key'] = k.groq;
+        if (k.gemini) hd['X-Gemini-Key'] = k.gemini;
+        const res = await fetch('/api/chat', { method: 'POST', headers: hd, body: JSON.stringify({ message: text, history: history.slice(-8) }) });
+        const data = await res.json();
+        loading.remove();
+        if (!res.ok) { addMessage('bot', data.error || '문제가 생겼어요. 잠시 후 다시 시도해 주세요.'); return; }
+        addMessage('bot', data.answer, data);
+        history.push({ role: 'user', content: text });
+        history.push({ role: 'assistant', content: data.answer });
+        statusEl.textContent = '사용 토큰: ' + data.total_tokens;
+      } catch (e) {
+        loading.remove();
+        addMessage('bot', '문제가 생겼어요. 잠시 후 다시 시도해 주세요.');
+      } finally {
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    }
+
+    $('form').addEventListener('submit', e => { e.preventDefault(); send(input.value); });
+    document.querySelectorAll('#examples button').forEach(b => b.addEventListener('click', () => send(b.textContent)));
+    addMessage('bot', '안녕하세요! 복지 혜택 안내 챗봇이에요.\n나이, 사는 지역, 상황을 편하게 말씀해 주세요. 예) 서울 사는 청년인데 월세 지원 있어?');
+  </script>
+</body>
+</html>
