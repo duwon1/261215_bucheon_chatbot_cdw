@@ -129,3 +129,11 @@ dialog .sep { border: 0; border-top: 1px solid #e2e8f0; margin: 14px 0; }
 .data-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
 .data-row .hint { margin: 0; flex: 1 1 160px; }
 .btn:disabled { opacity: .6; cursor: default; }
+
+/* 공공데이터 불러오기 진행 창 */
+.progress { height: 12px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin: 14px 0 8px; }
+.progress > div { height: 100%; width: 0; background: linear-gradient(90deg, #3b82f6, #2563eb); border-radius: 999px; transition: width .4s ease; }
+.load-row { display: flex; justify-content: space-between; align-items: baseline; font-size: .9rem; color: #334155; }
+.load-row b { font-size: 1.25rem; color: #1e40af; }
+#loading { max-width: min(92vw, 420px); }
+#loading { margin: 12vh auto auto; }   /* 정가운데보다 위쪽에 띄운다 */

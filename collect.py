@@ -109,9 +109,10 @@ def _bokjiro_item(el: ET.Element, central: bool) -> dict:
     }
 
 
-def collect_bokjiro(key: str, log=print) -> list[dict]:
+def collect_bokjiro(key: str, log=print, progress=None) -> list[dict]:
     items = []
     for label, base, central in (("중앙부처", BOKJIRO_CENTRAL, True), ("지자체", BOKJIRO_LOCAL, False)):
+        start, span = (55, 5) if central else (60, 40)      # 전체 진행률에서 이 단계가 차지하는 구간(%)
         page, got = 1, 0
         while True:
             extra = "&callTp=L&srchKeyCode=003" if central else ""
@@ -121,13 +122,15 @@ def collect_bokjiro(key: str, log=print) -> list[dict]:
             items += [_bokjiro_item(r, central) for r in rows if r.findtext("servNm")]
             got += len(rows)
             log(f"복지로 {label} {page}페이지: {len(rows)}건 (누적 {got} / 전체 {total})")
+            if progress:
+                progress(start + span * min(got / max(total, 1), 1), f"복지로 {label} {got:,} / {total:,}건")
             if not rows or got >= total:
                 break
             page += 1
     return items
 
 
-def run(key: str, log=print) -> bool:
+def run(key: str, log=print, progress=None) -> bool:
     """수집 전체를 실행한다. 성공하면 True. (웹 서버의 '데이터 받기'와 python collect.py 가 같이 쓴다)
     키는 요청 주소에만 쓰고 로그·오류 메시지에는 넣지 않는다."""
     items, page, total = [], 1, None
@@ -137,6 +140,8 @@ def run(key: str, log=print) -> bool:
         rows = body.get("data", [])
         items += [normalize(r) for r in rows if r.get("서비스명")]
         log(f"정부24 {page}페이지: {len(rows)}건 (누적 {len(items)} / 전체 {total})")
+        if progress:
+            progress(55 * min(len(items) / max(total or 1, 1), 1), f"정부24 {len(items):,} / {total or 0:,}건")
         if not rows or len(items) >= (total or 0) or len(rows) < PER_PAGE:
             break
         page += 1
@@ -155,7 +160,7 @@ def run(key: str, log=print) -> bool:
 
     # 복지로 API (실패해도 위 결과는 유지한다)
     try:
-        bok = collect_bokjiro(key, log)
+        bok = collect_bokjiro(key, log, progress)
         if bok:
             tmp = BOKJIRO_PATH.with_suffix(".tmp")
             tmp.write_text(json.dumps({"collected_at": payload["collected_at"], "source": "한국사회보장정보원_복지서비스(복지로)",
