@@ -40,13 +40,6 @@
     </section>
   </main>
 
-  <footer class="site">
-    참고용 안내입니다. 정확한 자격과 신청 기간은 공식 사이트에서 확인하세요.<br>
-    <a href="https://www.bokjiro.go.kr" target="_blank" rel="noopener noreferrer">복지로</a> ·
-    <a href="https://www.gov.kr" target="_blank" rel="noopener noreferrer">정부24</a> ·
-    보건복지상담센터 129 ·
-    <span id="dataInfo">공공데이터포털 자료 기반</span>
-  </footer>
 
   <!-- AI 키 설정 -->
   <dialog id="settings">
@@ -146,9 +139,6 @@
     function loadConfig() {
       return fetch('/api/config').then(r => r.json()).then(c => {
         serverHasKey = !!(c.server && (c.server.groq || c.server.gemini));
-        $('dataInfo').textContent = c.gov_count
-          ? `공공데이터포털 혜택 ${c.gov_count.toLocaleString()}건 (수집일 ${c.gov_date})`
-          : '기본 샘플 34건 (⚙ 설정에 공공데이터포털 키를 넣으면 전국 혜택을 검색해요)';
         refreshBanner();
         if (c.collecting) pollCollect();
         else if (!c.gov_count && (c.data_key || localStorage.getItem('dataKey'))) autoCollect();
@@ -164,7 +154,6 @@
       const pct = Math.max(0, Math.min(100, Math.round(s.percent || 0)));
       $('loadFill').style.width = pct + '%'; $('loadBar').setAttribute('aria-valuenow', pct);
       $('loadPct').textContent = pct + '%'; $('loadEta').textContent = fmtEta(s.eta); $('loadDetail').textContent = s.message || '';
-      $('dataInfo').textContent = `공공데이터를 불러오는 중… ${pct}%`;
       if (!loadingDismissed && !$('loading').open && !$('settings').open) $('loading').showModal();
     }
     function pollCollect() {
@@ -177,7 +166,6 @@
         } else if (s.state === 'error') {
           $('loadTitle').textContent = '불러오지 못했어요'; $('loadDetail').textContent = s.message; $('loadEta').textContent = '';
           if (!loadingDismissed && !$('loading').open) $('loading').showModal();
-          $('dataInfo').textContent = '공공데이터를 불러오지 못했어요 (기본 샘플 34건으로 검색해요)';
         }
       }).catch(() => {});
     }
