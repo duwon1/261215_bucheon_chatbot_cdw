@@ -29,6 +29,10 @@ PER_PAGE = 1000
 RETRIES = 3
 
 
+class AuthError(RuntimeError):
+    """인증키가 틀렸거나 활용신청이 승인되지 않았을 때 (다시 시도해도 소용없다)."""
+
+
 def clean(value, limit: int) -> str:
     """줄바꿈·공백을 정리하고 길이를 제한한다 (토큰과 파일 크기 절약)."""
     text = re.sub(r"\s+", " ", str(value or "")).strip()
@@ -64,6 +68,11 @@ def fetch_page(key: str, page: int) -> dict:
         try:
             with urllib.request.urlopen(url, timeout=60) as resp:
                 return json.load(resp)
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                raise AuthError("인증키가 올바르지 않거나 활용신청이 승인되지 않았어요.") from None
+            last_error = e
+            time.sleep(attempt * 2)
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
             last_error = e
             time.sleep(attempt * 2)

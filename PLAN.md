@@ -20,10 +20,12 @@
 레포(폴더)명은 과제 양식에 맞춰 `261215_bucheon_chatbot_cdw` (날짜_bucheon_chatbot_이니셜).
 ```
 261215_bucheon_chatbot_cdw/
-├─ app.py              # 웹 서버 (Flask), /chat API
+├─ app.py              # 웹 서버 (Flask), /api/chat, 필수 키 확인, 시작 시·하루 1회 공공데이터 갱신
 ├─ chatbot.py          # 질문 처리 흐름 (검색 → LLM → 대체 동작)
-├─ search.py           # 혜택 데이터 검색 (키워드 점수 방식)
-├─ llm.py              # Groq 호출, 모델 전환, 재시도
+├─ search.py           # 샘플 혜택 검색 (키워드 점수 방식)
+├─ gov.py              # 공공데이터 검색 (BM25 + 지역 가중치)
+├─ collect.py          # 공공데이터포털 API 3개 수집
+├─ llm.py              # Groq·Gemini 호출, 모델 전환, 재시도
 ├─ cache.py            # 같은 질문 응답 캐시
 ├─ data/
 │  └─ benefits.json    # 혜택 샘플 데이터
@@ -31,7 +33,7 @@
 │  └─ index.html       # 채팅 화면
 ├─ static/
 │  └─ style.css
-├─ .env.example        # GROQ_API_KEY=여기에_본인_키
+├─ .env.example        # GROQ/GEMINI 키(하나 이상) + DATA_GO_KR_KEY(필수)
 ├─ .gitignore          # .env 제외
 ├─ requirements.txt
 └─ README.md
@@ -76,12 +78,12 @@ flowchart TD
 ## 8. 데이터 (`benefits.json`)
 - 항목: 이름, 분류, 대상 요약, 지역, 지원 내용, 신청 방법, 공식 링크, 확인일
 - 처음에는 10~20개 샘플만 직접 정리한다. 내용은 공식 사이트에서 확인한 뒤 적고, 샘플임을 README에 명시한다.
-- 확장 계획: 공공데이터포털(행안부 공공서비스), 복지로, 온통청년 API 연동
+- 확장: 공공데이터포털(행안부 공공서비스, 복지로 중앙부처·지자체) API 3개 연동 완료 — 서버를 켤 때와 켜 둔 동안 하루 1회 자동 갱신. 온통청년 API는 추후 검토
 
 ## 9. 사용 기술
 - Python, Flask, groq, python-dotenv
 - 모델: Groq에서 제공하는 작은 모델(기본)과 큰 모델(대체). 정확한 모델명은 Groq 문서에서 현재 제공 목록 확인 후 확정
-- API 키는 `.env`에 저장하고 GitHub에는 올리지 않음
+- API 키는 `.env`에만 저장하고 GitHub에는 올리지 않음 (사이트에는 키 입력칸 없음). AI 키는 Groq/Gemini 중 하나 이상, 공공데이터포털 키는 필수이며 없으면 서버가 시작되지 않고 오류를 보여 줌
 
 ## 10. README 항목 대응 (과제 템플릿)
 | 템플릿 항목 | 담을 내용 |
@@ -90,7 +92,7 @@ flowchart TD
 | 기능 | 위 3번 |
 | 파일 구성 | 위 4번 |
 | 설치 | `pip install -r requirements.txt` |
-| API 키 설정 | `.env.example`을 복사해 본인 키 입력 |
+| API 키 설정 | `.env.example`을 복사해 본인 키 입력 (AI 키 1개 이상 + 공공데이터포털 키) |
 | 실행 | `python app.py` 후 브라우저 접속 |
 | 동작 흐름도 | 위 5번 |
 | 실행 화면 | 스크린샷 |

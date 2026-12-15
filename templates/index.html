@@ -16,12 +16,8 @@
           <p>내 상황에 맞는 복지혜택을 물어보세요</p>
         </div>
       </div>
-      <div class="tools">
-        <button type="button" class="tool" id="settingsBtn" aria-label="AI 키 설정" title="AI 키 설정">⚙ 설정</button>
-      </div>
     </div>
   </div>
-  <div id="banner" class="banner" hidden></div>
 
   <main class="wrap">
     <section class="chat">
@@ -41,49 +37,10 @@
   </main>
 
 
-  <!-- AI 키 설정 -->
-  <dialog id="settings">
-    <form method="dialog" id="settingsForm">
-      <h2>키 설정</h2>
-      <p class="hint">Groq 또는 Gemini 키 중 <b>하나만</b> 있어도 AI가 답해요. 둘 다 없으면 AI 없이 검색 결과만 보여 줘요.
-        키는 이 브라우저에만 저장되고, 답변을 만들 때만 사용돼요.</p>
-      <label>Groq API 키 <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">발급</a>
-        <input id="groqKey" type="password" autocomplete="off" placeholder="gsk_...">
-      </label>
-      <label>Gemini API 키 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">발급</a>
-        <input id="geminiKey" type="password" autocomplete="off" placeholder="AIza...">
-      </label>
-      <hr class="sep">
-      <p class="hint"><b>공공데이터</b>: 키를 저장하면 정부24·복지로 혜택 약 1만 6천 건을 서버가 알아서 받아 와요(처음 1분 정도, 하루 한 번 갱신). 키가 없으면 기본 샘플 34건만 검색해요.</p>
-      <label>공공데이터포털 인증키 <a href="https://www.data.go.kr" target="_blank" rel="noopener noreferrer">발급</a>
-        <input id="dataKey" type="password" autocomplete="off" placeholder="일반 인증키(Encoding/Decoding 모두 가능)">
-      </label>
-      <div class="dlg-actions">
-        <button type="button" id="clearKeys" class="btn ghost">키 지우기</button>
-        <button type="button" id="closeSettings" class="btn ghost">닫기</button>
-        <button type="submit" class="btn">저장</button>
-      </div>
-    </form>
-  </dialog>
-
-  <!-- 공공데이터 불러오기 진행 창 -->
-  <dialog id="loading">
-    <h2 id="loadTitle">공공데이터를 불러오는 중이에요</h2>
-    <p class="hint">정부24·복지로 혜택을 전국 단위로 받아 와요. 한 번만 하면 되고, 끝나면 이 창이 저절로 닫혀요.</p>
-    <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loadBar"><div id="loadFill"></div></div>
-    <div class="load-row"><b id="loadPct">0%</b><span id="loadEta">남은 시간 계산 중…</span></div>
-    <p class="hint" id="loadDetail"></p>
-    <div class="dlg-actions"><button type="button" id="loadClose" class="btn ghost">닫고 계속하기</button></div>
-  </dialog>
-
   <script>
     const $ = id => document.getElementById(id);
     const messagesEl = $('messages'), input = $('input'), sendBtn = $('send'), statusEl = $('status');
     const history = [];
-    const store = {
-      get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
-      set: (k, v) => localStorage.setItem(k, JSON.stringify(v))
-    };
 
     const MODE_LABEL = { 'ai': 'AI 답변', 'cache': '저장된 답변 (토큰 0)', 'search-only': 'AI 없이 검색 결과만', 'not-found': '자료 없음', 'ask': '추가 정보 필요 (토큰 0)' };
 
@@ -110,72 +67,6 @@
         act.appendChild(a); card.appendChild(act);
       }
       return card;
-    }
-    /* ---------- AI 키 (이 브라우저에만 저장) ---------- */
-    let serverHasKey = false;
-    const getKeys = () => ({ groq: localStorage.getItem('groqKey') || '', gemini: localStorage.getItem('geminiKey') || '' });
-    function refreshBanner() {
-      const k = getKeys(), has = serverHasKey || k.groq || k.gemini;
-      $('banner').hidden = !!has;
-      $('banner').textContent = 'AI 키가 없어 검색 결과만 보여 드려요. 오른쪽 위 ⚙ 설정에서 Groq 또는 Gemini 키를 넣으면 AI가 답해요.';
-    }
-    $('settingsBtn').addEventListener('click', () => {
-      const k = getKeys(); $('groqKey').value = k.groq; $('geminiKey').value = k.gemini; $('dataKey').value = localStorage.getItem('dataKey') || ''; $('settings').showModal();
-    });
-    $('closeSettings').addEventListener('click', () => $('settings').close());
-    $('clearKeys').addEventListener('click', () => {
-      localStorage.removeItem('groqKey'); localStorage.removeItem('geminiKey'); localStorage.removeItem('dataKey');
-      $('groqKey').value = ''; $('geminiKey').value = ''; $('dataKey').value = ''; refreshBanner();
-    });
-    $('settingsForm').addEventListener('submit', () => {
-      const g = $('groqKey').value.trim(), m = $('geminiKey').value.trim(), d = $('dataKey').value.trim();
-      const prevKey = localStorage.getItem('dataKey') || '';
-      d ? localStorage.setItem('dataKey', d) : localStorage.removeItem('dataKey');
-      if (d && d !== prevKey) autoCollect();
-      g ? localStorage.setItem('groqKey', g) : localStorage.removeItem('groqKey');
-      m ? localStorage.setItem('geminiKey', m) : localStorage.removeItem('geminiKey');
-      refreshBanner();
-    });
-    function loadConfig() {
-      return fetch('/api/config').then(r => r.json()).then(c => {
-        serverHasKey = !!(c.server && (c.server.groq || c.server.gemini));
-        refreshBanner();
-        if (c.collecting) pollCollect();
-        else if (!c.gov_count && (c.data_key || localStorage.getItem('dataKey'))) autoCollect();
-      }).catch(refreshBanner);
-    }
-    loadConfig();
-
-    /* ---------- 공공데이터: 버튼 없이 뒤에서 받고, 진행 창으로 얼마나 남았는지 보여 준다 ---------- */
-    let pollTimer = null, loadingDismissed = false;
-    $('loadClose').addEventListener('click', () => { loadingDismissed = true; $('loading').close(); });
-    const fmtEta = sec => sec == null ? '남은 시간 계산 중…' : sec < 5 ? '곧 끝나요' : sec < 60 ? `약 ${Math.round(sec)}초 남음` : `약 ${Math.ceil(sec / 60)}분 남음`;
-    function showProgress(s) {
-      const pct = Math.max(0, Math.min(100, Math.round(s.percent || 0)));
-      $('loadFill').style.width = pct + '%'; $('loadBar').setAttribute('aria-valuenow', pct);
-      $('loadPct').textContent = pct + '%'; $('loadEta').textContent = fmtEta(s.eta); $('loadDetail').textContent = s.message || '';
-      if (!loadingDismissed && !$('loading').open && !$('settings').open) $('loading').showModal();
-    }
-    function pollCollect() {
-      fetch('/api/collect/status').then(r => r.json()).then(s => {
-        if (s.state === 'running') { showProgress(s); pollTimer = setTimeout(pollCollect, 1200); }
-        else if (s.state === 'done') {
-          showProgress({ percent: 100, message: s.message, eta: 0 }); $('loadTitle').textContent = '준비됐어요!'; $('loadEta').textContent = '';
-          setTimeout(() => { $('loading').close(); $('loadTitle').textContent = '공공데이터를 불러오는 중이에요'; }, 1500);
-          loadConfig();
-        } else if (s.state === 'error') {
-          $('loadTitle').textContent = '불러오지 못했어요'; $('loadDetail').textContent = s.message; $('loadEta').textContent = '';
-          if (!loadingDismissed && !$('loading').open) $('loading').showModal();
-        }
-      }).catch(() => {});
-    }
-    function autoCollect() {
-      // 서버 .env 키가 있으면 서버가 알아서 하고, 없으면 이 브라우저에 저장된 키로 요청한다
-      const key = localStorage.getItem('dataKey') || '';
-      loadingDismissed = false;
-      fetch('/api/collect', { method: 'POST', headers: { 'X-Data-Key': key } })
-        .then(r => r.json()).then(j => { if (j.ok && !j.skipped) { clearTimeout(pollTimer); pollCollect(); } })
-        .catch(() => {});
     }
     /* ---------- 대화 ---------- */
     function addMessage(role, text, extra, cls) {
@@ -205,10 +96,7 @@
       sendBtn.disabled = true;
       const loading = addMessage('bot', '찾는 중...', null, 'typing');
       try {
-        const k = getKeys(), hd = { 'Content-Type': 'application/json' };
-        if (k.groq) hd['X-Groq-Key'] = k.groq;
-        if (k.gemini) hd['X-Gemini-Key'] = k.gemini;
-        const res = await fetch('/api/chat', { method: 'POST', headers: hd, body: JSON.stringify({ message: text, history: history.slice(-8) }) });
+        const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, history: history.slice(-8) }) });
         const data = await res.json();
         loading.remove();
         if (!res.ok) { addMessage('bot', data.error || '문제가 생겼어요. 잠시 후 다시 시도해 주세요.'); return; }
