@@ -128,7 +128,7 @@ flowchart TD
 ## 실행 화면
 **PC** — 질문: "부천 사는 신혼부부인데 받을 수 있는 주거 지원 알려줘". 답변 아래에 혜택 카드(분야 태그, 담당부처, 신청방법·기한, 문의처, 자세히 보기)가 함께 나옵니다.
 
-![PC 실행 화면](screenshots/screen-desktop.jpg)
+![PC 실행 화면](https://raw.githubusercontent.com/duwon1/261215_bucheon_chatbot_cdw/HEAD/screenshots/screen.jpg)
 
 **휴대폰** — 질문: "서울 성동구 사는 청년인데 월세 지원 있어?". 화면이 길어서 두 장으로 나눴습니다. (왼쪽: 질문과 답변 시작, 오른쪽: 이어지는 혜택 카드)
 
