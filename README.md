@@ -133,8 +133,8 @@ flowchart TD
 **휴대폰** — 질문: "서울 성동구 사는 청년인데 월세 지원 있어?". 화면이 길어서 두 장으로 나눴습니다. (왼쪽: 질문과 답변 시작, 오른쪽: 이어지는 혜택 카드)
 
 <p>
-  <img src="screenshots/screen-mobile-1.png" alt="휴대폰 화면 1: 질문과 답변" width="300">
-  <img src="screenshots/screen-mobile-2.png" alt="휴대폰 화면 2: 혜택 카드" width="300">
+  <img src="screenshots/phone-1.png" alt="휴대폰 화면 1: 질문과 답변" width="300">
+  <img src="screenshots/phone-2.png" alt="휴대폰 화면 2: 혜택 카드" width="300">
 </p>
 
 ## 사용 모델
