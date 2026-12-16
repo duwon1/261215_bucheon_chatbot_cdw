@@ -157,7 +157,7 @@ flowchart TD
 ## 사용 모델
 - Groq 기본: `openai/gpt-oss-20b` (빠르고 토큰 비용이 낮은 작은 모델)
 - Groq 대체: `openai/gpt-oss-120b` (기본 모델이 한도 초과나 오류일 때)
-- Gemini: `gemini-2.5-flash`(기본), `gemini-2.5-flash-lite`(대체) — Groq가 모두 실패했을 때 이어서 사용
+- Gemini: `gemini-2.5-flash`(기본), `gemini-2.5-flash-lite`(대체) — Groq가 모두 실패했을 때 이어서 사용 (실제 키로 호출해 동작 확인)
 - 추론 토큰을 줄이기 위해 `reasoning_effort="low"`로 호출합니다.
 - `.env`의 `GROQ_MODEL`, `GROQ_FALLBACK_MODEL`, `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL`로 변경할 수 있습니다. 모델 제공 목록은 각 서비스 문서에서 확인하세요.
 
@@ -165,5 +165,4 @@ flowchart TD
 - 직접 정리한 샘플 34개는 공식 자료와 일일이 대조하지 않았습니다.
 - 공공데이터 중 복지로 항목은 목록 API 기준이라 '지원 대상' 칸이 없어 답변에서 생략합니다.
 - 작은 모델을 프롬프트로 제어하므로 100% 보장은 아니며, 자격 판단 같은 핵심 안전 장치는 코드로 처리했습니다.
-- Gemini 연동은 요청 주소·헤더를 코드로 확인하고(잘못된 키로 호출하면 Google이 `API_KEY_INVALID`로 거절하고 챗봇은 검색 결과만 보여 주는 동작까지 확인), 응답 처리는 가짜 응답 테스트로 확인했습니다. 실제 유효한 키로 답변을 받아 본 것은 아직 아닙니다.
 - 확장 계획: 온통청년 API 추가, 질문할 때마다 API를 직접 조회하는 방식 검토
